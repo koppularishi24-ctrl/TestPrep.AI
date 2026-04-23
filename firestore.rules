@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitives
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- USER PROFILE ---
+    function isValidUser(data) {
+      let requiredFields = ['email', 'createdAt'];
+      let optionalFields = ['geminiApiKey', 'genCycle'];
+      let allKeys = data.keys();
+      return allKeys.hasAll(requiredFields)
+        && (allKeys.size() >= 2 && allKeys.size() <= 4)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.createdAt is number
+        && (!allKeys.contains('geminiApiKey') || (data.geminiApiKey is string && data.geminiApiKey.size() <= 200))
+        && (!allKeys.contains('genCycle') || (data.genCycle is number));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    // --- PDF DOCUMENTS ---
+    function isValidPDF(data) {
+      let requiredFields = ['userId', 'fileName', 'uploadedAt', 'contentHash'];
+      let allKeys = data.keys();
+      return allKeys.hasAll(requiredFields)
+        && (allKeys.size() >= 4 && allKeys.size() <= 5)
+        && data.userId == request.auth.uid
+        && data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 300
+        && data.uploadedAt is number
+        && data.contentHash is string && data.contentHash.size() > 0
+        && (!allKeys.contains('textContent') || (data.textContent is string && data.textContent.size() <= 1000000));
+    }
+
+    match /pdfs/{pdfId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(pdfId) && isValidPDF(incoming());
+      allow update: if isOwner(existing().userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fileName'])
+        && incoming().fileName is string && incoming().fileName.size() > 0 && incoming().fileName.size() <= 300;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- QUESTIONS ---
+    function isValidQuestion(data) {
+      let requiredFields = ['userId', 'pdfId', 'question', 'options', 'correctAnswer', 'createdAt'];
+      let allKeys = data.keys();
+      return allKeys.hasAll(requiredFields)
+        && (allKeys.size() >= 6 && allKeys.size() <= 8)
+        && data.userId == request.auth.uid
+        && data.pdfId is string && data.pdfId.size() <= 128
+        && data.question is string && data.question.size() > 0 && data.question.size() <= 2000
+        && data.options is list && data.options.size() >= 0 && data.options.size() <= 10
+        && data.correctAnswer is string && data.correctAnswer.size() >= 0 && data.correctAnswer.size() <= 500
+        && data.createdAt is number
+        && (!allKeys.contains('difficulty') || (data.difficulty is string && data.difficulty.size() <= 50))
+        && (!allKeys.contains('subject') || (data.subject is string && data.subject.size() <= 100));
+    }
+
+    match /questions/{questionId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(questionId) && isValidQuestion(incoming());
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- MOCK TESTS ---
+    function isValidMockTest(data) {
+      let requiredFields = ['userId', 'title', 'questions', 'createdAt'];
+      let allKeys = data.keys();
+      return allKeys.hasAll(requiredFields)
+        && (allKeys.size() >= 4 && allKeys.size() <= 8)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.questions is list && data.questions.size() >= 0 && data.questions.size() <= 50
+        && data.createdAt is number
+        && (!allKeys.contains('patternUsed') || (data.patternUsed is string && data.patternUsed.size() <= 100))
+        && (!allKeys.contains('score') || (data.score is number))
+        && (!allKeys.contains('completed') || (data.completed is bool));
+    }
+
+    match /mockTests/{testId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(testId) && isValidMockTest(incoming());
+      allow update: if isOwner(existing().userId)
+        && (
+          // Action: Complete Test
+          (!existing().completed && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'completed']))
+          || (isAdmin())
+        );
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- ACTIVITIES ---
+    function isValidActivity(data) {
+      let requiredFields = ['userId', 'action', 'targetType', 'timestamp'];
+      let allKeys = data.keys();
+      return allKeys.hasAll(requiredFields)
+        && data.userId == request.auth.uid
+        && data.action is string && data.action.size() <= 2000
+        && data.targetType is string && data.targetType.size() <= 200
+        && data.timestamp is number
+        && (!allKeys.contains('targetId') || (data.targetId is string && data.targetId.size() <= 200));
+    }
+
+    match /activities/{activityId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidActivity(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    function isAdmin() { return false; }
+  }
+}

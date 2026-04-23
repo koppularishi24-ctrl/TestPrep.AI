@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "geminiApiKey": { "type": "string", "description": "User's personal Gemini API Key" },
+        "genCycle": { "type": "number", "description": "Counter to ensure question variety across wipes" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "PDFDocument": {
+      "title": "PDF Document",
+      "description": "Metadata for uploaded PDFs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "textContent": { "type": "string" },
+        "contentHash": { "type": "string", "description": "Hash of the text content to prevent duplicates" },
+        "uploadedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "fileName", "uploadedAt", "contentHash"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Generated MCQs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pdfId": { "type": "string" },
+        "question": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "correctAnswer": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "subject": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "pdfId", "question", "options", "correctAnswer", "createdAt"]
+    },
+    "MockTest": {
+      "title": "Mock Test",
+      "description": "Tests created by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "patternUsed": { "type": "string" },
+        "questions": { "type": "array", "items": { "type": "string" }, "description": "Array of question IDs" },
+        "score": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "title", "questions", "createdAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "User activity events for the dashboard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["userId", "action", "targetType", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/pdfs/{pdfId}": {
+      "schema": "PDFDocument",
+      "description": "User uploaded PDFs."
+    },
+    "/questions/{questionId}": {
+      "schema": "Question",
+      "description": "Questions extracted or generated from PDFs."
+    },
+    "/mockTests/{testId}": {
+      "schema": "MockTest",
+      "description": "Mock tests generated for the user."
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "User activities for tracking on dashboard."
+    }
+  }
+}

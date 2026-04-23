@@ -1,0 +1,132 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+
+@theme {
+  --color-obsidian: #000c0d;
+  --color-blood: #008f8f;
+  --color-blood-bright: #00ffff;
+  --color-toxic: #00ffcc;
+  --color-toxic-muted: #004d4d;
+  --color-rust: #012a2e;
+  
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  /* Core variables for legibility */
+  --background: #000c0d;
+  --foreground: #ccffff;
+  --card: #041c1e;
+  --card-foreground: #ffffff;
+  --border: #063336;
+  --primary: #00ffff;
+  --primary-foreground: #000000;
+}
+
+@layer base {
+  *, ::before, ::after {
+    font-family: "JetBrains Mono", ui-monospace, monospace !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.1em !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+  }
+
+  html, body {
+    @apply h-full m-0 p-0;
+  }
+
+  body {
+    @apply text-cyan-100 font-mono selection:bg-cyan-500 selection:text-black antialiased overflow-x-hidden;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-mono font-bold text-white;
+  }
+}
+
+@layer utilities {
+  .zombie-card {
+    @apply bg-black/60 border border-cyan-500/20 shadow-[0_0_100px_rgba(0,0,0,0.8)] transition-all duration-300 hover:border-cyan-500/50 rounded-none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dark-web-grid {
+    background-image: 
+      linear-gradient(to right, rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+
+  .scanline {
+    width: 100%;
+    height: 100px;
+    z-index: 5;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0) 0%, rgba(0, 255, 255, 0.05) 50%, rgba(0, 0, 0, 0) 100%);
+    opacity: 0.1;
+    position: absolute;
+    bottom: 100%;
+    animation: scanline 4s linear infinite;
+  }
+
+  @keyframes scanline {
+    0% { bottom: 100%; }
+    100% { bottom: -100px; }
+  }
+
+  .blood-glow {
+    @apply shadow-[0_0_30px_rgba(0,255,255,0.3)];
+  }
+
+  .toxic-glow {
+    @apply shadow-[0_0_30px_rgba(0,255,153,0.2)];
+  }
+
+  .text-glow-blood {
+    text-shadow: 0 0 15px rgba(0, 255, 255, 0.8), 0 0 30px rgba(0, 255, 255, 0.2);
+  }
+
+  .matrix-bg {
+    @apply relative overflow-hidden bg-transparent;
+  }
+
+  .text-glow-toxic {
+    text-shadow: 0 0 15px rgba(57, 2, 8, 0.6);
+  }
+
+  .text-glow {
+    text-shadow: 0 0 15px rgba(157, 2, 8, 0.7);
+  }
+}
+
+.zombie-card::before {
+  content: '';
+  @apply absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent;
+}
+
+.scratched {
+  background-image: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(0, 255, 255, 0.02) 20px, rgba(0, 255, 255, 0.02) 21px);
+}
+
+.glass {
+  @apply bg-zinc-900/80 backdrop-blur-xl border border-zinc-800 shadow-xl;
+  position: relative;
+  overflow: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-obsidian;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-zinc-800 rounded-full hover:bg-blood-bright/50;
+}
